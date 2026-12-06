@@ -1149,11 +1149,18 @@ function gTabelle(){for(let g=0;g<300;g++){const v=pick(V.filter(x=>x.u)),k=ri(0
 function gZurueck(){for(let g=0;g<300;g++){const v=pick(V.filter(x=>x.u&&!x.pr));const k=ri(0,5);if(!v.t[k]||!v.p[k]||alts(v.t[k]).length>1)continue;const p=pron(v,k),right=p+' '+v.p[k],d=[p+' '+v.t[k],p+' '+v.i,p+' '+(v.p[k]===v.p[2]?v.p[0]:v.p[2])].filter((x,j,a)=>x!==right&&a.indexOf(x)===j);if(d.length<3)continue;
   return {q:'Wie heißt „'+p+' '+v.t[k]+'“ in der Gegenwart?',opts:[right].concat(d),a:0,tips:['Gegenwart heißt, es passiert jetzt. Sag den Satz mit „jetzt“.','Such zuerst die Grundform. Zu „'+v.t[k]+'“ gehört „'+v.i+'“.','Achte auf die Endung, die zu „'+p+'“ passt.'],lob:'Du hast die Gegenwart richtig gebildet.',explain:'Die Grundform ist „'+v.i+'“. In der Gegenwart heißt es „'+right+'“.'}}}
 // G7/G8 Sätze in eine andere Zeitform setzen (Zeitangabe mit ändern)
-function umf(){for(let g=0;g<300;g++){const z0=ri(0,3),z1=pick([0,1,2,3].filter(z=>z!==z0&&twg(z)!==twg(z0)));const {v,s,k}=pickVS(z0,V.filter(x=>x.c&&x.h),true);if(!ok3(v,z1,k))continue;const tw0=pick(TW[twg(z0)].slice(0,3));const src=sent(v,z0,s,k,tw0,true);return {v,s,k,z0,z1,tw0,src}}}
+function umf(){for(let g=0;g<300;g++){const z1=ri(0,3);let z0,tw0;
+  // Nur Richtungen, bei denen die alte Zeitangabe sicher nicht mehr passt (wie auf dem Arbeitsblatt: Gestern → Zukunft, Im Moment → 1. Vergangenheit)
+  if(twg(z1)==='past'){if(ri(0,1)){z0=0;tw0='im Moment'}else{z0=3;tw0=pick(['morgen','nächste Woche'])}}else{z0=ri(1,2);tw0=pick(['gestern','letzte Woche','vorhin'])}
+  const {v,s,k}=pickVS(z0,V.filter(x=>x.c&&x.h),true);if(!ok3(v,z1,k))continue;const src=sent(v,z0,s,k,tw0,true);return {v,s,k,z0,z1,tw0,src}}}
 function accSent(v,z,s,k){const out=[];TW[twg(z)].forEach(w=>{out.push(sent(v,z,s,k,w,true),sent(v,z,s,k,w,false))});return out}
-function gUmfWahl(){for(let g=0;g<300;g++){const u=umf(),{v,s,k,z0,z1,tw0,src}=u,tw1=TW[twg(z1)][0],right=sent(v,z1,s,k,tw1,true);let d=[sent(v,z1,s,k,tw0,true)];
-  if(z1===1&&v.u)d.push(capF([tw1,fakeWeak(v,k),s,v.c].join(' '))+'.');else if(z1===2)d.push(capF([tw1,(v.h==='hat'?SEIN:HABEN)[k],s,v.c,v.pp].join(' '))+'.');else d.push(sent(v,z0,s,k,tw1,true));
-  const z2=[0,1,2,3].find(z=>z!==z1&&z!==z0&&ok3(v,z,k));if(z2!=null)d.push(sent(v,z2,s,k,tw1,true));d=d.filter((x,j)=>x&&x!==right&&d.indexOf(x)===j&&!accSent(v,z1,s,k).includes(x));if(d.length<3)continue;
+function gUmfWahl(){for(let g=0;g<300;g++){const u=umf(),{v,s,k,z0,z1,tw0,src}=u,tw1=TW[twg(z1)][0],right=sent(v,z1,s,k,tw1,true),aux=(v.h==='hat'?HABEN:SEIN)[k],c=v.c;let d=[sent(v,z1,s,k,tw0,true)];
+  // Jede falsche Antwort ist eindeutig falsch: alte Zeitangabe, erfundene Form oder eine Zeitform, die nicht zur Zeitangabe passt
+  if(z1===0)d.push(sent(v,1,s,k,'im Moment',true),sent(v,2,s,k,'im Moment',true));
+  else if(z1===1)d.push(v.u?capF([tw1,fakeWeak(v,k),s,c].join(' '))+'.':null,sent(v,0,s,k,tw1,true),sent(v,3,s,k,tw1,true));
+  else if(z1===2)d.push(capF([tw1,(v.h==='hat'?SEIN:HABEN)[k],s,c,v.pp].join(' '))+'.',sent(v,0,s,k,tw1,true),sent(v,3,s,k,tw1,true));
+  else d.push(sent(v,1,s,k,tw1,true),capF([tw1,WERDEN[k],s,c,v.pp].join(' '))+'.',capF([tw1,WERDEN[k],s,c,v.p[k]].join(' '))+'.');
+  d=d.filter((x,j)=>x&&x!==right&&d.indexOf(x)===j&&!accSent(v,z1,s,k).includes(x));if(d.length<3)continue;
   return {q:'Setze den Satz in die '+TN[z1]+'. „'+src+'“ Welcher Satz ist richtig?',opts:[right].concat(d.slice(0,3)),a:0,tips:['Du musst nicht nur das Verb ändern. Schau auch auf die Zeitangabe am Anfang.','„'+capF(tw0)+'“ passt nicht mehr. Für die '+TN[z1]+' passt zum Beispiel „'+tw1+'“.',TTIP[z1]],lob:'Du hast Verb und Zeitangabe geändert.',explain:'Richtig ist „'+right+'“ Das Verb steht in der '+TN[z1]+', und die Zeitangabe passt dazu.'}}}
 function gUmfSchreib(){const u=umf(),{v,s,k,z0,z1,tw0,src}=u,acc=accSent(v,z1,s,k),model=sent(v,z1,s,k,TW[twg(z1)][0],true),noTw=sent(v,z1,s,k,'',false),old=[sent(v,z1,s,k,tw0,true),sent(v,z1,s,k,tw0,false)];
   return {type:'write',wide:true,q:'Setze den Satz in die '+TN[z1]+'. Tipp: Du musst nicht nur das Verb ändern. „'+src+'“',rows:[{label:'Dein Satz',a:acc,show:model}],
@@ -1185,7 +1192,7 @@ const WV=V.filter(v=>v.w);
 // Übungsprobe zum Ausdrucken: jedes Mal neue Wörter und Verben
 const PAIRS=[['beißen','er biss','ei','i'],['gießen','er goss','ie','o'],['schließen','er schloss','ie','o'],['reißen','er riss','ei','i'],['schießen','er schoss','ie','o'],['fließen','es floss','ie','o']];
 function dPaper(){const tv=shD(V.filter(v=>v.u&&v.pp)),tab=[],cols=shD([0,1,2,3,ri(0,3),ri(0,3)]);for(const v of tv){if(tab.length>=6)break;const k=ri(0,5);if(![0,1,2,3].every(z=>ok3(v,z,k)))continue;tab.push({g:cols[tab.length],c:[0,1,2,3].map(z=>showForm(v,z,k)),alt:[0,1,2,3].map(z=>alts(vf(v,z,k)).length>1?pron(v,k)+' '+alts(vf(v,z,k))[1]:'')})}
-  const used=new Set(tab.map(r=>r.c[3])),sch=[];for(let g=0;sch.length<4&&g<500;g++){const z=[1,2,0,3][sch.length],{v,k}=pickVK(z,sch.length<2?V.filter(x=>x.u):null),key=v.i+k;if(used.has(key))continue;used.add(key);sch.push({q:PL[k]+', '+TN[z]+' von „'+v.i+'“',a:showForm(v,z,k)})}
+  const used=new Set(tab.map(r=>r.c[3].split(' ').pop())),sch=[];for(let g=0;sch.length<4&&g<500;g++){const z=[1,2,0,3][sch.length],{v,k}=pickVK(z,sch.length<2?V.filter(x=>x.u):null),key=v.i;if(used.has(key))continue;used.add(key);sch.push({q:PL[k]+', '+TN[z]+' von „'+v.i+'“',a:showForm(v,z,k)})}
   const erk=[],zs=shD([0,1,2,3,ri(0,3),ri(0,3)]);for(const z of zs){let x;for(let g=0;g<50;g++){const {v,s,k}=pickVS(z,null,true),st=sent(v,z,s,k,'',false);if(!erk.some(e=>e.s===st||e.v===v.i)){x={s:st,z,v:v.i};break}}if(x)erk.push(x)}
   const umfs=[];for(let g=0;umfs.length<3&&g<200;g++){const u=umf();if(umfs.some(x=>x.v===u.v.i||x.z1===u.z1))continue;umfs.push({v:u.v.i,z1:u.z1,src:u.src,a:sent(u.v,u.z1,u.s,u.k,TW[twg(u.z1)][0],true),w:TW[twg(u.z1)].slice(1,3)})}
   const pk=(f,n)=>shD(SW.filter(f)).slice(0,n),sw=shD(pk(w=>w[1]==='ss',6).concat(pk(w=>w[1]==='ß',6),pk(w=>w[1]==='s',4))).map(w=>({g:gp(w),a:wd(w),m:w[1]}));
@@ -1701,7 +1708,7 @@ function parentTop(){const wk=weekData(),mins=wk.reduce((a,x)=>a+x.min,0),days=w
   h+='</div><section class="panel stack"><span class="label">Beobachtungen</span><p>'+report()+'</p></section>';
   return h}
 // ---------- Lernstand sichern und laden ----------
-const APP_VERSION='v50',APP_BUILT='6.12.2026, 14:59 Uhr';
+const APP_VERSION='v51',APP_BUILT='6.12.2026, 15:25 Uhr';
 let bkErr='',bkMsg='',bkPending=null,bkShow=false,updMsg='',updBusy=false;
 function updReload(){location.reload()}
 function updCheck(manual){if(inFrame||!window.fetch||!/^https?:/.test(location.protocol)){if(manual){updMsg='Nach Updates suchen geht nur in der installierten App.';render()}return Promise.resolve(null)}
