@@ -1,0 +1,27 @@
+// Kopfrechnen zum Zuhören: Vorlesen, verdeckte Aufgabe, zweimal hören, Rechenkontrolle. Aufruf: node ui_kopf.js ../index.html
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch();const ok=(c,m)=>console.log((c?'OK   ':'FEHLER ')+m);const errs=[];
+const mkPage=async(tts,w)=>{const p=await b.newPage({viewport:{width:w||800,height:1200}});p.on('pageerror',e=>errs.push(String(e)));
+ if(tts)await p.addInitScript(()=>{window.__said=[];window.SpeechSynthesisUtterance=function(t){this.text=t};Object.defineProperty(window,'speechSynthesis',{value:{speak(u){window.__said.push(u.text)},cancel(){},getVoices(){return []}},configurable:true})});
+ else await p.addInitScript(()=>{Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true})});
+ await p.goto('file://'+path.resolve(process.argv[2]||'lernwerkstatt/index.html'));return p};
+let p=await mkPage(true);
+const open=async(blk,i)=>{await p.evaluate(([bk,k])=>{useSet('kopf');const bi=BLOCKS.findIndex(x=>x.id===bk);merkSeen[bk]=true;cur=Object.assign({b:bi,i:k},fresh());view='ueben';render()},[blk,i])};
+ok(await p.evaluate(()=>!!SETS.kopf&&!archived('kopf')&&KOPF.length===5),'Paket „Kopfrechnen zum Zuhören“ ist da');
+await open('kd2',0);let k=await p.evaluate(()=>{const t=curT();return {q:t.q,a:t.a,say:t.say,id:t.id}});let H=await p.locator('main').innerText();
+ok(/Hör gut zu/.test(H)&&!H.includes(k.q.replace(' = ?','')),'Aufgabe ist verdeckt');
+let said=await p.evaluate(()=>window.__said.slice());ok(said.length===1&&said[0]===k.say&&/minus/.test(k.say),'Wird automatisch vorgelesen ('+said[0]+')');
+const nums=k.q.match(/[0-9 ]+/g).map(x=>x.replace(/ /g,'')).filter(Boolean);ok(nums.every(n=>k.say.includes(n)),'Vorgelesene Zahlen passen zur Aufgabe');
+await p.click('[data-act="say"]');await p.waitForTimeout(100);ok(await p.locator('[data-act="say"]').isDisabled()&&(await p.evaluate(()=>window.__said.length))===2,'Höchstens zweimal anhören');
+await p.waitForTimeout(700);ok(/Noch [0-9]+ Sekunden/.test(await p.locator('#dtimer').innerText()),'Zeit läuft sichtbar');
+await p.fill('#num-'+k.id,'1');await p.click('[data-act="conf"]');ok((await p.locator('main').innerText()).includes(k.q.replace(' = ?','').trim()),'Nach falscher Antwort steht die Aufgabe da');
+await p.fill('#num-'+k.id,String(k.a));await p.click('[data-act="conf"]');ok(await p.evaluate(()=>cur.status==='right'),'Richtige Antwort zählt');
+await p.click('[data-act="next"]');await p.waitForTimeout(100);ok((await p.evaluate(()=>window.__said.length))===3,'Nächste Aufgabe wird nach „Weiter“ vorgelesen');
+const bad=await p.evaluate(()=>{const out=[];KOPF.forEach(b=>b.tasks.forEach(t0=>{for(let i=0;i<500;i++){const t=Object.assign({},t0,t0.gen());const n=(t.q.match(/[0-9][0-9 ]*/g)||[]).map(x=>+x.replace(/ /g,''));let v=null;if(/\+ \?/.test(t.q))v=1000-n[0];else if(/\+/.test(t.q))v=n[0]+n[1];else if(/−/.test(t.q))v=n[0]-n[1];else if(/·/.test(t.q))v=n[0]*n[1];else if(/ : /.test(t.q))v=n[0]/n[1];else if(/Hälfte/.test(t.q))v=n[0]/2;else if(/Doppelte/.test(t.q))v=n[0]*2;
+  const sn=(t.say.match(/[0-9]+/g)||[]).map(Number);if(v!==t.a||!Number.isInteger(t.a)||t.a<0||t.a>1000||n.some(x=>!sn.includes(x)&&x!==1000)||/undefined|NaN/.test(t.q+t.say+t.tips.join()+t.explain))out.push(t0.id+' '+t.q+' '+t.a+' / '+t.say);
+  if(/Übergang/.test(t0.thema)){const a=n[0],c=n[1],plus=/\+/.test(t.q),carry=plus?((a%10)+(c%10)>=10||(a%100)+(c%100)>=100):((a%10)<(c%10)||(a%100)<(c%100));if(!carry)out.push('kein Übergang '+t.q)}}}));return out});
+ok(!bad.length,'500 Varianten je Aufgabe nachgerechnet, Vorlesetext passt '+bad.slice(0,3).join(' | '));
+await p.close();
+p=await mkPage(false);await open('kd1',0);k=await p.evaluate(()=>curT().q);H=await p.locator('main').innerText();ok(H.includes(k.replace(' = ?','').trim())&&/Vorlesen geht auf diesem Gerät nicht/.test(H),'Ohne Vorlesefunktion steht die Aufgabe da');await p.close();
+p=await mkPage(true,390);await open('kd5',0);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=391),'Passt aufs Handy');
+console.log('errors',errs);await b.close()})();

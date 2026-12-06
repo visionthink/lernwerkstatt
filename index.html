@@ -1262,7 +1262,27 @@ const ARR=[
   {id:'dm5',thema:'Gemischt: ss oder ß bei Verben',type:'choice',q:'ss oder ß in einer Verbform.',gen:gVWechsel}])];
 ARR.paper=dPaper;ARR.why=PAIRS;return ARR;
 })();
-const SETS={hsu:{name:'HSU: Unsere Gemeinde',blocks:HSU,twin:true,done:true},mathe:{name:'Mathe: Halbschriftlich multiplizieren',blocks:MATHE,twin:true},probe:{name:'Mathe-Probe 25.11.',blocks:MPROBE,twin:true},lesen:{name:'Leseprobe-Training',blocks:LESEN},deutsch:{name:'Deutsch-Probe 9.12.: Zeiten und ss/ß',blocks:DEUTSCH,twin:true}};
+// ---------- Kopfrechnen zum Zuhören (wie in der Probe diktiert) ----------
+const sayN=n=>String(n);
+function kdPlus(){let a,b;do{a=ri(120,780);b=ri(110,880-a>110?Math.min(880,990-a):120)}while(a+b>1000||((a%10)+(b%10)<10&&(a%100)+(b%100)<100)||a%10===0&&b%10===0);
+  const H=a-a%100+(b-b%100),r=a%100+b%100;return {q:f(a)+' + '+f(b)+' = ?',say:sayN(a)+' plus '+sayN(b),a:a+b,unit:'',tips:['Rechne zuerst die Hunderter zusammen, also '+(a-a%100)+' + '+(b-b%100)+' = '+H+'.','Dann Zehner und Einer, also '+(a%100)+' + '+(b%100)+' = '+r+'.','Zum Schluss '+f(H)+' + '+r+'.'],lob:'Im Kopf mit Übergang, stark.',explain:f(a)+' + '+f(b)+' = '+f(a+b)+'.'}}
+function kdMinus(){let a,b;do{a=ri(310,990);b=ri(110,a-60)}while((a%10)>=(b%10)&&(a%100)>=(b%100)||b%10===0||b%100<10);
+  const B=b-b%100,r1=a-B,T=b%100-b%10,r2=r1-T,E=b%10;return {q:f(a)+' − '+f(b)+' = ?',say:sayN(a)+' minus '+sayN(b),a:a-b,unit:'',tips:['Zieh zuerst die Hunderter ab, also '+f(a)+' − '+B+' = '+f(r1)+'.','Dann die Zehner, also '+f(r1)+' − '+T+' = '+f(r2)+'.','Zum Schluss die Einer, also '+f(r2)+' − '+E+'.'],lob:'Schritt für Schritt abgezogen, sauber.',explain:f(a)+' − '+f(b)+' = '+f(a-b)+'.'}}
+function kdHalb(){const n=pick([ri(1,9)*100+50,ri(1,9)*100+50,ri(11,49)*20+10]);const H=n-n%100,R=n%100;return {q:'Die Hälfte von '+f(n)+' = ?',say:'die Hälfte von '+sayN(n),a:n/2,unit:'',tips:['Teile '+f(n)+' in '+H+' und '+R+'.','Die Hälfte von '+H+' ist '+H/2+'. Die Hälfte von '+R+' ist '+R/2+'.','Zähle beide Hälften zusammen.'],lob:'Gut halbiert.',explain:'Die Hälfte von '+f(n)+' ist '+f(n/2)+', denn '+f(n/2)+' + '+f(n/2)+' = '+f(n)+'.'}}
+function kdDoppel(){const n=ri(115,495);const h=n-n%100,z=n%100-n%10,e=n%10;return {q:'Das Doppelte von '+n+' = ?',say:'das Doppelte von '+sayN(n),a:2*n,unit:'',tips:['Verdopple Hunderter, Zehner und Einer einzeln.',[h,z,e].filter(x=>x).map(x=>x+' + '+x+' = '+2*x).join(', ')+'.','Zähle die drei Ergebnisse zusammen.'],lob:'Gut verdoppelt.',explain:'Das Doppelte von '+n+' ist '+f(2*n)+'.'}}
+function kdMal(){const d=ri(3,9),z=ri(2,9)*10;return {q:z+' · '+d+' = ?',say:z+' mal '+d,a:z*d,unit:'',tips:['Rechne ohne die Null, also '+z/10+' · '+d+' = '+z/10*d+'.','Dann hängst du die Null wieder an.','Aus '+z/10*d+' wird '+z*d+'.'],lob:'Einmaleins mit Null, sicher.',explain:z+' · '+d+' = '+z*d+'.'}}
+function kdGeteilt(){const d=ri(3,9),q=ri(2,9)*10,a=q*d;return {q:f(a)+' : '+d+' = ?',say:sayN(a)+' geteilt durch '+d,a:q,unit:'',tips:['Rechne ohne die Null, also '+a/10+' : '+d+' = '+q/10+'.','Dann hängst du die Null wieder an.','Prüfe mit der Umkehraufgabe, also '+q+' · '+d+' = '+a+'.'],lob:'Geteilt mit Null, sicher.',explain:f(a)+' : '+d+' = '+q+', denn '+q+' · '+d+' = '+f(a)+'.'}}
+function kdErg(){const a=ri(51,99)*10+ri(1,9);return {q:f(a)+' + ? = 1 000',say:'Wie viel fehlt von '+sayN(a)+' bis 1000?',a:1000-a,unit:'',tips:['Ergänze zuerst bis zum nächsten Zehner.','Dann bis zum nächsten Hunderter, dann bis 1 000.','Zähle alle Schritte zusammen.'],lob:'Gut ergänzt.',explain:f(a)+' + '+(1000-a)+' = 1 000.'}}
+const KD_MIX=[kdPlus,kdMinus,kdHalb,kdDoppel,kdMal,kdGeteilt,kdErg];
+function kdMix(){return pick(KD_MIX)()}
+const kdT=(id,thema,gen)=>({id,thema,type:'number',unit:'',q:'Hör zu und rechne im Kopf.',say:'x',gen});
+const KOPF=[
+ {id:'kd1',title:'Plus mit Übergang',fach:'Mathe',min:4,info:'Die Aufgabe wird vorgelesen. Rechne im Kopf. Erst die Hunderter, dann Zehner und Einer.',tasks:[kdT('kd_p1','Kopfrechnen: Plus mit Übergang',kdPlus),kdT('kd_p2','Kopfrechnen: Plus mit Übergang',kdPlus),kdT('kd_p3','Kopfrechnen: Plus mit Übergang',kdPlus),kdT('kd_p4','Kopfrechnen: Plus mit Übergang',kdPlus)]},
+ {id:'kd2',title:'Minus mit Übergang',fach:'Mathe',min:4,info:'Die Aufgabe wird vorgelesen. Zieh erst die Hunderter ab, dann die Zehner, dann die Einer.',tasks:[kdT('kd_m1','Kopfrechnen: Minus mit Übergang',kdMinus),kdT('kd_m2','Kopfrechnen: Minus mit Übergang',kdMinus),kdT('kd_m3','Kopfrechnen: Minus mit Übergang',kdMinus),kdT('kd_m4','Kopfrechnen: Minus mit Übergang',kdMinus)]},
+ {id:'kd3',title:'Halbieren und Verdoppeln',fach:'Mathe',min:4,info:'Teile die Zahl in Hunderter und Rest. Halbiere oder verdopple jeden Teil einzeln.',tasks:[kdT('kd_h1','Kopfrechnen: Halbieren',kdHalb),kdT('kd_h2','Kopfrechnen: Halbieren',kdHalb),kdT('kd_d1','Kopfrechnen: Verdoppeln',kdDoppel),kdT('kd_h3','Kopfrechnen: Halbieren',kdHalb)]},
+ {id:'kd4',title:'Mal und geteilt mit Nullen',fach:'Mathe',min:4,info:'Rechne zuerst ohne die Null. Dann hängst du die Null wieder an.',tasks:[kdT('kd_x1','Kopfrechnen: Mal mit Null',kdMal),kdT('kd_g1','Kopfrechnen: Geteilt mit Null',kdGeteilt),kdT('kd_x2','Kopfrechnen: Mal mit Null',kdMal),kdT('kd_g2','Kopfrechnen: Geteilt mit Null',kdGeteilt)]},
+ {id:'kd5',title:'Diktat wie in der Probe',fach:'Mathe',min:5,info:'Sechs gemischte Aufgaben, jede wird vorgelesen. Hör gut zu, die Aufgabe kommt nur zweimal.',tasks:[kdT('kd_z1','Kopfrechnen: Gemischt',kdMix),kdT('kd_z2','Kopfrechnen: Gemischt',kdMix),kdT('kd_z3','Kopfrechnen: Gemischt',kdMix),kdT('kd_z4','Kopfrechnen: Gemischt',kdMix),kdT('kd_z5','Kopfrechnen: Gemischt',kdMix),kdT('kd_z6','Kopfrechnen: Gemischt',kdMix)]}];
+const SETS={hsu:{name:'HSU: Unsere Gemeinde',blocks:HSU,twin:true,done:true},mathe:{name:'Mathe: Halbschriftlich multiplizieren',blocks:MATHE,twin:true},probe:{name:'Mathe-Probe 25.11.',blocks:MPROBE,twin:true},lesen:{name:'Leseprobe-Training',blocks:LESEN},deutsch:{name:'Deutsch-Probe 9.12.: Zeiten und ss/ß',blocks:DEUTSCH,twin:true},kopf:{name:'Mathe: Kopfrechnen zum Zuhören',blocks:KOPF,twin:true}};
 const T={};Object.keys(SETS).forEach(k=>SETS[k].blocks.forEach((b,bi)=>b.tasks.forEach((t,ti)=>T[t.id]={t,bi,ti,set:k})));
 let BLOCKS,TOTAL;
 function useSet(k){S.set=SETS[k]?k:'hsu';BLOCKS=SETS[S.set].blocks;TOTAL=BLOCKS.reduce((a,b)=>a+b.tasks.length,0)}
@@ -1476,7 +1496,7 @@ function vUeben(){
     '<button class="btn ghost" data-act="nav" data-v="'+(cur.retry?'heft':'heute')+'">Pause</button></div>';
   h+='<div class="work'+(b.text?' two':'')+'">';
   if(b.text){const ev=!open&&t.ev?t.ev:[];h+='<article class="panel stack"><h2>'+b.text.title+'</h2><p class="read">'+b.text.s.map((s,k)=>ev.includes(k)?'<mark>'+s+'</mark>':s).join(' ')+'</p>'+(ev.length?'<p class="muted small">Gelb markiert: Die Stelle, an der die Antwort steht.</p>':'')+'</article>'}
-  h+='<section class="panel stack">'+(first&&!(mk&&!cur.blk)?'<p class="note small">'+b.info+'</p>':'')+(mkNeed(t)&&open?'':'<p class="q">'+t.q+'</p>')+(t.svg?'<div class="fig">'+t.svg+'</div>':'');
+  h+='<section class="panel stack">'+(first&&!(mk&&!cur.blk)?'<p class="note small">'+b.info+'</p>':'')+(mkNeed(t)&&open?'':qHTML(t,open))+(t.svg?'<div class="fig">'+t.svg+'</div>':'');
   if(mkNeed(t)&&open){const M=mkState(t);if(M.stage<3)return h+mkUI(t)+'</section></div>';h+=mkText(M,'')+'<p class="mkok">✓ Gut gelesen. Jetzt rechnen.</p>'}
   const ak=mkNeed(t)?null:askOf(t);
   if(ak&&open&&!cur.asked&&!cur.retry&&!cur.twin){if(!cur.askPerm)cur.askPerm=ak.fixed?ak.opts.map((_,k)=>k):shuffled(ak.opts.length);
@@ -1496,6 +1516,15 @@ function vUeben(){
   return h+'</section></div>';
 }
 
+const TTS=typeof window!=='undefined'&&!!window.speechSynthesis&&typeof window.speechSynthesis.speak==='function'&&typeof SpeechSynthesisUtterance!=='undefined';
+let dTimer=null;
+const plays=t=>cur&&cur.pq===t.q?cur.pn:0;
+function diktHidden(t,open){return !!(t.say&&TTS&&open&&!cur.tries&&!cur.tips&&!cur.gp)}
+function qHTML(t,open){if(diktHidden(t,open)){cur.diktShown=t.q;const n=plays(t);return '<div class="dikt stack" style="gap:8px"><p class="q">🎧 Hör gut zu und rechne im Kopf.</p><div class="row"><button class="btn ghost" data-act="say"'+(n>=2?' disabled':'')+'>'+(n>=2?'Schon zweimal gehört':n?'Noch einmal anhören':'Anhören')+'</button><span class="muted small" id="dtimer" role="timer"></span></div></div>'}
+  return '<p class="q">'+t.q+'</p>'+(t.say&&!TTS&&open?'<p class="muted small">Vorlesen geht auf diesem Gerät nicht. Lass dir die Aufgabe von Mama oder Papa vorlesen.</p>':'')}
+function sayNow(t){if(!TTS||plays(t)>=2)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.say);u.lang='de-DE';u.rate=.85;const vs=speechSynthesis.getVoices?speechSynthesis.getVoices():[],v=vs.find(x=>/^de(-|_|$)/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
+  if(cur.pq!==t.q){cur.pq=t.q;cur.pn=0}cur.pn++;cur.t0=Date.now();clearInterval(dTimer);
+  dTimer=setInterval(()=>{const el=document.getElementById('dtimer');if(!el||!cur||cur.status!=='open'){clearInterval(dTimer);return}const L=Math.max(0,20-Math.round((Date.now()-cur.t0)/1000));el.textContent=L?'Noch '+L+' Sekunden':'Die Zeit ist um. Schreib dein Ergebnis auf.'},500)}
 function inputHTML(t,open){let h='';
   if(t.type==='zerl')h+=zerlUI(t,open);
   if(t.type==='grid')h+='<div class="fig">'+gView(t,cur.sel,open?'open':(cur.status==='right'?'right':'sol'))+'</div>';
@@ -1672,7 +1701,7 @@ function parentTop(){const wk=weekData(),mins=wk.reduce((a,x)=>a+x.min,0),days=w
   h+='</div><section class="panel stack"><span class="label">Beobachtungen</span><p>'+report()+'</p></section>';
   return h}
 // ---------- Lernstand sichern und laden ----------
-const APP_VERSION='v49',APP_BUILT='6.12.2026, 15:05 Uhr';
+const APP_VERSION='v50',APP_BUILT='6.12.2026, 14:59 Uhr';
 let bkErr='',bkMsg='',bkPending=null,bkShow=false,updMsg='',updBusy=false;
 function updReload(){location.reload()}
 function updCheck(manual){if(inFrame||!window.fetch||!/^https?:/.test(location.protocol)){if(manual){updMsg='Nach Updates suchen geht nur in der installierten App.';render()}return Promise.resolve(null)}
@@ -1752,6 +1781,7 @@ function render(){
   document.querySelectorAll('.tab').forEach(t=>t.dataset.v===view?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
   document.getElementById('stars').textContent='★ '+selfCount()+' von '+TOTAL;
   main.innerHTML=(view==='ueben'&&S.travel&&!demoSnap?'<p class="banner small">Unterwegs-Modus: Rechenwege tippst du ein, Antworten sagst du laut. Zeichnen im Heft kommt später.</p>':'')+(view==='ueben'&&demoSnap?'<p class="banner small">Probelauf aus dem Demo-Modus. Nichts wird gespeichert. „Pause“ führt zurück.</p>':'')+({heute:vHeute,ueben:vUeben,heft:vHeft,merk:vMerk,probe:vProbe,eltern:vEltern,demo:vDemo,gp:vGP,paper:vPaper})[view]();
+  if(view==='ueben'&&cur&&cur.status==='open'&&cur.diktShown){try{const t=curT();if(t&&t.say&&cur.diktShown===t.q&&!plays(t))sayNow(t)}catch(e){}}
   if(view==='merk'&&merkFocus){const el=document.getElementById('mk-'+merkFocus);if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'})}
 }
 function addHeft(id){if(!S.heft.includes(id))S.heft.push(id)}
@@ -1858,6 +1888,7 @@ document.addEventListener('click',e=>{
   if(demoSnap&&a==='nav'){S=JSON.parse(demoSnap);demoSnap=null;useSet(S.set);cur=null;view='demo';render();window.scrollTo(0,0);return}
   if((a==='start'||a==='review'||a==='retry')&&over()){view='heute';cur=null;render();window.scrollTo(0,0);return}
   if(a==='print'){window.print();return}
+  if(a==='say'&&cur){const t=curT();if(t.say)sayNow(t);render();return}
   if(a==='nav'){view=el.dataset.v;cur=null;merkSet=null;merkFocus=null;if(view!=='eltern'){pinOk=false;pinMsg=''}}
   else if(a==='start'){const b=+el.dataset.b,B=BLOCKS[b],rp=S.blocks.includes(B.id);let i=B.tasks.findIndex(t=>(rp||!S.done[t.id])&&avail(t));if(i<0)i=B.tasks.findIndex(avail);if(i>=0){cur=Object.assign({b,i,replay:rp},fresh());view='ueben'}}
   else if(a==='set'){useSet(el.dataset.s);save()}
