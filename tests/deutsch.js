@@ -37,7 +37,7 @@ console.log('Deutsch-Varianten',n,JSON.stringify(typ));
 // 3) Hinweise bei typischen Fehlern
 {let t;for(let g=0;g<200;g++){t=Object.assign({},T.dw1.t,T.dw1.t.gen());if(t.rows[0].show.split(' ').length===2)break}const bare=t.rows[0].show.split(' ')[1];
  cur=Object.assign({b:T.dw1.bi,i:T.dw1.ti,inst:t},fresh());cur.sel=[bare];check('s');A(cur.status==='open'&&/Pronomen/.test(cur.msg),'ohne Pronomen: '+cur.msg)}
-{let t,u;for(let g=0;g<500;g++){t=Object.assign({},T.ds2.t,T.ds2.t.gen());const m=t.q.match(/„(.+)“$/);if(m){u=m[1];break}}
+{let t,u;for(let g=0;g<500;g++){t=Object.assign({},T.ds2.t,T.ds2.t.gen());const m=t.q.match(/„(.+)“$/);if(m&&!/^(Letzte|Nächste|Im) /.test(m[1])&&!/^(Letzte|Nächste|Im) /.test(t.rows[0].show)){u=m[1];break}}
  const model=t.rows[0].show,first=model.split(' ')[0],old=u.split(' ')[0];const wrong=model.replace(first,old);
  cur=Object.assign({b:T.ds2.bi,i:T.ds2.ti,inst:t},fresh());cur.sel=[wrong];check('s');A(cur.status==='open'&&/Zeitangabe/.test(cur.msg),'alte Zeitangabe: '+wrong+' → '+cur.msg);
  cur=Object.assign({b:T.ds2.bi,i:T.ds2.ti,inst:t},fresh());cur.sel=[model.charAt(0).toLowerCase()+model.slice(1).replace(/\\.$/,'')];check('s');A(cur.status==='right','klein ohne Punkt ok')}
