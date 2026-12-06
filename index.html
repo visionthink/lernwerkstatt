@@ -1671,7 +1671,65 @@ function paperHTMLD(){const D=paperDD;const P=PROBEN.find(p=>p.set==='deutsch');
     '<h3>6 Verben</h3><p>'+D.vw.map(x=>x.a).join(', ')+'</p>'+
     '<h3>7 Erklären</h3><p>Bei „'+D.pr[0]+'“ steht '+D.pr[2]+' vor dem s-Laut, deshalb ß. Bei „'+D.pr[1]+'“ ist das '+D.pr[3]+' kurz, deshalb ss.</p>');
   return h}
-function vPaper(){if(paperSet==='deutsch'){if(!paperDD)paperDD=DEUTSCH.paper();return '<section class="stack noprint"><h1>Übungsprobe Deutsch zum Ausdrucken</h1><p class="muted">Jedes Mal mit neuen Verben und Wörtern. Wie die echte Probe, ohne Tipps, auf Papier. Dazu ein Lösungsblatt für euch.</p><div class="row">'+(inFrame?'':'<button class="btn" data-act="pprint" data-m="probe">Probe drucken</button><button class="btn ghost" data-act="pprint" data-m="loes">Lösungen drucken</button>')+'<button class="btn ghost" data-act="pnew">Neue Aufgaben</button><button class="btn ghost" data-act="nav" data-v="heute">Zurück</button></div><p class="muted small">'+(inFrame?'Ausdrucken geht in der installierten App. ':'')+'Am Tablet kannst du im Druckdialog auch „Als PDF speichern“ wählen.</p></section><div class="paper" data-print="'+paperPrint+'">'+paperHTMLD()+'</div>'}
+// ---------- PDF direkt in der App erzeugen (für Handy und Tablet: dort öffnet „Drucken“ in der installierten App keinen Dialog) ----------
+const PDFW={n:[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584],
+ b:[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584],
+ x:{'ä':[556,556],'ö':[556,611],'ü':[556,611],'Ä':[667,722],'Ö':[778,778],'Ü':[722,722],'ß':[611,611],'„':[333,500],'“':[333,500],'”':[333,500],'·':[278,278],'½':[834,834],'–':[556,556],'é':[556,556]}};
+const PDFC={'ä':228,'ö':246,'ü':252,'Ä':196,'Ö':214,'Ü':220,'ß':223,'„':132,'“':147,'”':148,'·':183,'½':189,'–':150,'é':233};
+function pdfWidth(s,size,bold){let w=0;for(const ch of String(s)){const c=ch.charCodeAt(0);w+=c>=32&&c<=126?PDFW[bold?'b':'n'][c-32]:PDFW.x[ch]?PDFW.x[ch][bold?1:0]:556}return w*size/1000}
+function pdfStr(s){let o='';for(const ch of String(s)){const c=ch.charCodeAt(0);if(ch==='('||ch===')'||ch==='\\')o+='\\'+ch;else if(c>=32&&c<=126)o+=ch;else if(PDFC[ch])o+='\\'+PDFC[ch].toString(8).padStart(3,'0');else o+='?'}return o}
+function pdfNew(){const W=595.28,H=841.89,pages=[];let ops=null;const Y=y=>(H-y).toFixed(2),N=v=>(+v).toFixed(2);
+  const d={W,H,page(){ops=[];pages.push(ops)},
+   text(x,y,s,size,bold,align,col){const w=pdfWidth(s,size,bold),xx=align==='c'?x-w/2:align==='r'?x-w:x;ops.push((col?col+' rg ':'0 g ')+'BT /'+(bold?'F2':'F1')+' '+N(size)+' Tf '+N(xx)+' '+Y(y)+' Td ('+pdfStr(s)+') Tj ET')},
+   line(x1,y1,x2,y2,lw,gray){ops.push((gray!=null?gray+' G ':'0 G ')+N(lw||.8)+' w '+N(x1)+' '+Y(y1)+' m '+N(x2)+' '+Y(y2)+' l S')},
+   rect(x,y,w,h,fill,stroke,lw){ops.push((fill!=null?fill+' g ':'')+(stroke!=null?stroke+' G ':'0 G ')+N(lw||.8)+' w '+N(x)+' '+Y(y+h)+' '+N(w)+' '+N(h)+' re '+(fill!=null&&stroke!==false?'B':fill!=null?'f':'S'))},
+   circle(cx,cy,r){const k=.5523*r,c=[cx,H-cy];ops.push('0 g '+[[c[0]+r,c[1],'m'],[c[0]+r,c[1]+k,c[0]+k,c[1]+r,c[0],c[1]+r,'c'],[c[0]-k,c[1]+r,c[0]-r,c[1]+k,c[0]-r,c[1],'c'],[c[0]-r,c[1]-k,c[0]-k,c[1]-r,c[0],c[1]-r,'c'],[c[0]+k,c[1]-r,c[0]+r,c[1]-k,c[0]+r,c[1],'c']].map(a=>a.map((v,i)=>i<a.length-1?N(v):v).join(' ')).join(' ')+' f')},
+   wrap(s,size,bold,maxW){const out=[];let cur='';for(const w of String(s).split(' ')){const t=cur?cur+' '+w:w;if(pdfWidth(t,size,bold)>maxW&&cur){out.push(cur);cur=w}else cur=t}if(cur)out.push(cur);return out},
+   build(){const objs=['<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'],kids=[];
+    pages.forEach(p=>{const st=p.join('\n');objs.push('<< /Length '+st.length+' >>\nstream\n'+st+'\nendstream');const ci=objs.length;objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+ci+' 0 R >>');kids.push(objs.length+' 0 R')});
+    objs[1]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+kids.length+' >>';let out='%PDF-1.4\n';const off=[];objs.forEach((o,i)=>{off.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+    const xr=out.length;out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+    const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b}};return d}
+// Übungsprobe Deutsch als PDF: m = 'probe' oder 'loes'
+function pdfDeutsch(D,m){const d=pdfNew(),L=48,R=d.W-48,CW=R-L,P=PROBEN.find(p=>p.set==='deutsch'),abc='abcdef';let y=0,pg=0;
+  const foot=()=>d.text(d.W/2,d.H-28,(m==='loes'?'Lösungen':'Übungsprobe Deutsch')+' · Seite '+pg,8.5,false,'c','0.4 0.4 0.4');
+  const newPage=()=>{if(pg)foot();d.page();pg++;y=56};
+  const head=(nr,title,pts,sub)=>{y+=8;d.circle(L+9,y,9);d.text(L+9,y+3.6,String(nr),10,true,'c','1 1 1');d.text(L+26,y+4.5,title,13,true);if(pts){d.rect(R-74,y-10,74,20,null,0,.8);d.text(R-37,y+3.8,'___ / '+pts+' P',10,true,'c')}y+=16;d.line(L,y,R,y,.6,0.7);y+=14;if(sub){d.text(L,y,sub,9.5,false,null,'0.3 0.3 0.3');y+=24}};
+  const fill=(label,size)=>{d.text(L,y,label,size||11);const w=pdfWidth(label,size||11,false);d.line(L+w+8,y+3,Math.min(R,L+w+150),y+3,1);y+=27};
+  const sLines=n=>{for(let i=0;i<n;i++){y+=24;d.line(L,y,R,y,.8)}y+=16};
+  const cellText=(x,yy,w,s,bold)=>{let sz=10.5;while(pdfWidth(s,sz,bold)>w-10&&sz>7)sz-=.5;d.text(x+5,yy,s,sz,bold)};
+  const table=(sol)=>{const cw=CW/4,rh=sol?30:28;d.rect(L,y,CW,22,0.94,0.45);D.TN.forEach((t,i)=>{d.text(L+i*cw+5,y+14.5,t.toUpperCase(),8.5,true,null,'0.25 0.25 0.25')});y+=22;
+    D.tab.forEach(r=>{for(let i=0;i<4;i++){d.rect(L+i*cw,y,cw,rh,null,0.45,.8);if(i===r.g)cellText(L+i*cw,y+18,cw,r.c[i],true);else if(sol){cellText(L+i*cw,y+(r.alt[i]?13:18),cw,r.c[i],false);if(r.alt[i])cellText(L+i*cw,y+25,cw,'auch: '+r.alt[i],false)}}y+=rh});y+=12};
+  newPage();
+  if(m==='probe'){
+    d.text(L,y+4,'Übungsprobe Deutsch',20,true);d.text(R,y-6,'Name: ______________________',10,false,'r');d.text(R,y+12,'Datum: ____________',10,false,'r');
+    y+=24;d.wrap((P?'Zur Vorbereitung auf die Probe am '+P.wd+' ':'')+'Zeitformen und ss/ß. Schreib jede Form mit Pronomen.',9.5,false,330).forEach(l=>{d.text(L,y,l,9.5,false,null,'0.3 0.3 0.3');y+=13});
+    d.rect(R-110,y-24,110,22,null,0,.8);d.text(R-55,y-9,'Punkte: ____ / 50',10,true,'c');y+=6;d.line(L,y,R,y,1.6);y+=14;
+    head(1,'Ergänze die Tabelle',18,'In jeder Zeile ist eine Form gegeben. Die Person bleibt gleich.');table(false);
+    head(2,'Schreibe richtig auf',4);D.sch.forEach((x,i)=>fill(abc[i]+') '+x.q));
+    newPage();head(3,'Welche Zeitform ist das?',6,'Schreib Gegenwart, 1. Vergangenheit, 2. Vergangenheit oder Zukunft dazu.');D.erk.forEach((x,i)=>fill(abc[i]+') '+x.s));
+    y+=6;head(4,'Setze die Sätze in die angegebene Zeitform',6,'Tipp: Du musst nicht nur das Verb ändern.');D.umfs.forEach((x,i)=>{d.wrap(abc[i]+') '+x.src+'  (in die '+D.TN[x.z1]+')',11,true,CW).forEach((l,j)=>{if(j)y+=15;d.text(L,y,l,11,true)});y+=4;sLines(1)});
+    newPage();head(5,'s, ss oder ß?',8,'Setze ein.');const cw4=CW/4;D.sw.forEach((w,i)=>{const x=L+(i%4)*cw4,yy=y+Math.floor(i/4)*30,p=w.g.split('__');d.text(x,yy,p[0],12);const a=x+pdfWidth(p[0],12,false)+3;d.line(a,yy+3,a+30,yy+3,1);if(p[1])d.text(a+34,yy,p[1],12)});y+=Math.ceil(D.sw.length/4)*30+6;
+    head(6,'ss oder ß bei Verben',6,'Setze ein.');const cw2=CW/2;D.vw.forEach((x,i)=>{const xx=L+(i%2)*cw2,yy=y+Math.floor(i/2)*30,p=x.g.split(' __');const t=x.inf+':  '+p[0];d.text(xx,yy,t,12);const a=xx+pdfWidth(t,12,false)+3;d.line(a,yy+3,a+30,yy+3,1);if(p[1])d.text(a+34,yy,p[1].trim(),12)});y+=Math.ceil(D.vw.length/2)*30+6;
+    head(7,'Erkläre',2);d.text(L,y,'Warum schreibt man „'+D.pr[0]+'“ mit ß, aber „'+D.pr[1]+'“ mit ss?',11,true);y+=4;sLines(2)}
+  else{
+    d.text(L,y+4,'Lösungen zur Übungsprobe Deutsch',18,true);y+=24;d.wrap('Für Eltern. Erstellt am '+D.made.getDate()+'.'+(D.made.getMonth()+1)+'. Gegebene Formen sind fett. Punkte: Aufgabe 1 je Feld 1 P, Aufgaben 2, 3 und 6 je 1 P, Aufgabe 4 je Satz 2 P (1 P Verb, 1 P passende Zeitangabe), Aufgabe 5 je Lücke ½ P, Aufgabe 7 2 P.',9.5,false,CW).forEach(l=>{d.text(L,y,l,9.5,false,null,'0.3 0.3 0.3');y+=13});y+=6;
+    const h3=t=>{y+=6;d.text(L,y,t,12,true);y+=16},para=t=>{d.wrap(t,10.5,false,CW).forEach(l=>{d.text(L,y,l,10.5);y+=14})};
+    h3('1 Tabelle');table(true);
+    h3('2 Schreibe richtig auf');para(D.sch.map((x,i)=>abc[i]+') '+x.a).join('  ·  '));
+    h3('3 Zeitform');para(D.erk.map((x,i)=>abc[i]+') '+D.TN[x.z]).join('  ·  '));
+    h3('4 Sätze umformen');D.umfs.forEach((x,i)=>para(abc[i]+') '+x.a+' (auch mit „'+x.w.join('“, „')+'“ oder einer anderen passenden Zeitangabe richtig)'));
+    h3('5 s, ss oder ß');para(D.sw.map(w=>w.a).join(', '));
+    h3('6 Verben');para(D.vw.map(x=>x.a).join(', '));
+    h3('7 Erklären');para('Bei „'+D.pr[0]+'“ steht '+D.pr[2]+' vor dem s-Laut, deshalb ß. Bei „'+D.pr[1]+'“ ist das '+D.pr[3]+' kurz, deshalb ss.')}
+  foot();return d.build()}
+let pdfMsg='';
+async function pdfSave(m){const bytes=pdfDeutsch(paperDD,m),name=m==='loes'?'Uebungsprobe Deutsch Loesungen.pdf':'Uebungsprobe Deutsch.pdf',blob=new Blob([bytes],{type:'application/pdf'});pdfMsg='';
+  try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:blob});pdfMsg='Das PDF ist gespeichert. Öffne es und wähle dort „Drucken“.';render();return}}}catch(e){pdfMsg='Speichern wurde abgebrochen.';render();return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);pdfMsg='Das PDF liegt jetzt in deinen Downloads. Öffne es und wähle dort „Drucken“ oder „Teilen“.'}catch(e){pdfMsg='Das PDF konnte nicht gespeichert werden.'}render()}
+async function pdfShare(m){const bytes=pdfDeutsch(paperDD,m),name=m==='loes'?'Uebungsprobe Deutsch Loesungen.pdf':'Uebungsprobe Deutsch.pdf';try{const f=new File([bytes],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}pdfMsg='Teilen geht auf diesem Gerät nicht. Nimm „PDF speichern“.'}catch(e){if(e&&e.name==='AbortError')return;pdfMsg='Teilen hat nicht geklappt. Nimm „PDF speichern“.'}render()}
+function pdfBtns(){return '</div><div class="row"><button class="btn" data-act="pdfsave" data-m="probe">Probe als PDF speichern</button><button class="btn ghost" data-act="pdfsave" data-m="loes">Lösungen als PDF</button>'+(typeof navigator!=='undefined'&&navigator.share?'<button class="btn ghost" data-act="pdfshare" data-m="probe">Probe teilen</button>':'')+'</div><div class="row">'}
+function vPaper(){if(paperSet==='deutsch'){if(!paperDD)paperDD=DEUTSCH.paper();return '<section class="stack noprint"><h1>Übungsprobe Deutsch zum Ausdrucken</h1><p class="muted">Jedes Mal mit neuen Verben und Wörtern. Wie die echte Probe, ohne Tipps, auf Papier. Dazu ein Lösungsblatt für euch.</p><div class="row">'+(inFrame?'':'<button class="btn" data-act="pprint" data-m="probe">Probe drucken</button><button class="btn ghost" data-act="pprint" data-m="loes">Lösungen drucken</button>')+'<button class="btn ghost" data-act="pnew">Neue Aufgaben</button>'+pdfBtns()+'<button class="btn ghost" data-act="nav" data-v="heute">Zurück</button></div><p class="muted small">'+(inFrame?'Ausdrucken geht in der installierten App. ':'')+'Am Handy und am Tablet nimmst du „Probe als PDF speichern“. Öffne das PDF danach und wähle dort „Drucken“.</p>'+(pdfMsg?'<p class="msg ok" role="status">'+pdfMsg+'</p>':'')+'</section><div class="paper" data-print="'+paperPrint+'">'+paperHTMLD()+'</div>'}
   if(!paperData)paperMake();return '<section class="stack noprint"><h1>Übungsprobe zum Ausdrucken</h1><p class="muted">Jedes Mal mit neuen Zahlen. Wie die echte Probe: Alle Themen, ohne Tipps, auf Papier. Dazu ein Lösungsblatt für euch. Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen, damit die 2 cm in Aufgabe 8 stimmen.</p><div class="row">'+(inFrame?'':'<button class="btn" data-act="pprint" data-m="probe">Probe drucken</button><button class="btn ghost" data-act="pprint" data-m="loes">Lösungen drucken</button>')+'<button class="btn ghost" data-act="pnew">Neue Zahlen</button><button class="btn ghost" data-act="nav" data-v="heute">Zurück</button></div>'+(inFrame?'<p class="muted small">Ausdrucken geht in der installierten App. Am Tablet kannst du im Druckdialog auch „Als PDF speichern“ wählen.</p>':'<p class="muted small">Am Tablet kannst du im Druckdialog auch „Als PDF speichern“ wählen.</p>')+'</section><div class="paper" data-print="'+paperPrint+'">'+paperHTML()+'</div>'}
 function vHeft(){
   let h='<div class="stack"><h1>Fehlerheft</h1><p class="muted">Hier landet, was noch nicht sofort geklappt hat. Fehler sind Trainingsstoff. Was du hier löst, verschwindet.</p></div>';
@@ -1720,7 +1778,7 @@ function parentTop(){const wk=weekData(),mins=wk.reduce((a,x)=>a+x.min,0),days=w
   h+='</div><section class="panel stack"><span class="label">Beobachtungen</span><p>'+report()+'</p></section>';
   return h}
 // ---------- Lernstand sichern und laden ----------
-const APP_VERSION='v53',APP_BUILT='6.12.2026, 16:00 Uhr';
+const APP_VERSION='v54',APP_BUILT='6.12.2026, 16:10 Uhr';
 let bkErr='',bkMsg='',bkPending=null,bkShow=false,updMsg='',updBusy=false;
 function updReload(){location.reload()}
 function updCheck(manual){if(inFrame||!window.fetch||!/^https?:/.test(location.protocol)){if(manual){updMsg='Nach Updates suchen geht nur in der installierten App.';render()}return Promise.resolve(null)}
@@ -1924,7 +1982,9 @@ document.addEventListener('click',e=>{
   else if(a==='bkno'){bkPending=null;bkMsg=''}
   else if(a==='bkyes'){const st=bkPending.state;S=st;S.lastBackup=bkPending.saved;bkPending=null;useSet(S.set||'probe');applyTheme&&applyTheme();save();bkMsg='Sicherung geladen. Der Lernstand ist wiederhergestellt.'}
   else if(a==='paper'){view='paper';cur=null;paperSet=el.dataset.s==='deutsch'?'deutsch':'probe';paperPrint='probe';if(paperSet==='deutsch'){if(!paperDD)paperDD=DEUTSCH.paper()}else if(!paperData)paperMake()}
-  else if(a==='pnew'){if(paperSet==='deutsch')paperDD=DEUTSCH.paper();else paperMake()}
+  else if(a==='pdfsave'){pdfSave(el.dataset.m);return}
+  else if(a==='pdfshare'){pdfShare(el.dataset.m);return}
+  else if(a==='pnew'){pdfMsg='';if(paperSet==='deutsch')paperDD=DEUTSCH.paper();else paperMake()}
   else if(a==='pprint'){paperPrint=el.dataset.m;const pw=document.querySelector('.paper');if(pw)pw.setAttribute('data-print',paperPrint);window.print();return}
   else if(a==='gpresume'){if(gp&&!gp.end){view='gp';gpTick()}}
   else if(a==='gpgo'){gp.i=+el.dataset.k;gp.confirm=false}
