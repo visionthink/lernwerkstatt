@@ -42,8 +42,17 @@ console.log('Deutsch-Varianten',n,JSON.stringify(typ));
  cur=Object.assign({b:T.ds2.bi,i:T.ds2.ti,inst:t},fresh());cur.sel=[wrong];check('s');A(cur.status==='open'&&/Zeitangabe/.test(cur.msg),'alte Zeitangabe: '+wrong+' → '+cur.msg);
  cur=Object.assign({b:T.ds2.bi,i:T.ds2.ti,inst:t},fresh());cur.sel=[model.charAt(0).toLowerCase()+model.slice(1).replace(/\\.$/,'')];check('s');A(cur.status==='right','klein ohne Punkt ok')}
 {const t=Object.assign({},T.dt1.t,T.dt1.t.gen());cur=Object.assign({b:T.dt1.bi,i:T.dt1.ti,inst:t},fresh());cur.sel=t.rows.map(r=>r.show);cur.sel[1]='falsch';check('s');A(cur.status==='open'&&cur.badRows.join()==='1'&&/Zeile/.test(cur.msg),'eine Zeile falsch')}
+// Freie Satzumformung: andere Zeitangaben und Wortstellungen zählen, falsche Stellung nicht
+{const capF=s=>s.charAt(0).toUpperCase()+s.slice(1);let t;for(let g=0;g<3000;g++){t=Object.assign({},T.ds2.t,T.ds2.t.gen());if(/in die Zukunft/.test(t.q)&&/^Morgen (werde|wirst|wird|werden|werdet) /.test(t.rows[0].show))break}
+ const m=t.rows[0].show.replace(/\.$/,'').split(' ');const fin=m[1],sub=m[2]==='die'?'die Kinder':m[2],rest=m.slice(sub==='die Kinder'?4:3);const ok=x=>wBad(t,[x]).length===0;
+ const S1=capF(sub)+' '+fin+' morgen '+rest.join(' ')+'.';A(ok(S1),'Zeitangabe hinter dem Verb: '+S1);
+ A(ok('Nachher '+fin+' '+sub+' '+rest.join(' ')),'andere Zeitangabe nachher');A(ok('Heute Abend '+fin+' '+sub+' '+rest.join(' ')),'heute Abend');
+ A(!ok(capF(sub)+' morgen '+fin+' '+rest.join(' ')),'Zeitangabe vor dem Verb abgelehnt');A(!ok('Gestern '+fin+' '+sub+' '+rest.join(' ')),'falsche Zeitstufe abgelehnt');
+ A(!ok(capF(sub)+' '+fin+' '+rest.join(' ')+' morgen'),'Zeitangabe ganz hinten abgelehnt');}
+{let t;for(let g=0;g<5000;g++){t=Object.assign({},T.ds2.t,T.ds2.t.gen());if(/in die Gegenwart/.test(t.q))break}const m=t.rows[0].show.replace(/[.]$/,'').split(' ');A(wBad(t,['Jeden Morgen '+m.slice(1).join(' ')]).length===0,'jeden Morgen akzeptiert: '+m.join(' '))}
+{const t=Object.assign({},T.dt1.t,T.dt1.t.gen());const g=t.q.match(/„([^ ]+) /)[1];t.rows.forEach(r=>A(r.a.every(x=>x.split(' ')[0]===g),'Tabelle nur mit gegebenem Pronomen '+r.a))}
 // Arbeitsblatt: genau die Fehler, die passiert sind, werden abgelehnt
-const acc=(v,z,k)=>{for(let g=0;g<3000;g++){const t=Object.assign({},T.dm2.t,T.dm2.t.gen());if(t.q.includes('von „'+v+'“')&&t.q.includes(z)&&t.q.includes(k))return t}};
+const acc=(v,z,k)=>{for(let g=0;g<40000;g++){const t=Object.assign({},T.dm2.t,T.dm2.t.gen());if(t.q.includes('von „'+v+'“')&&t.q.includes(z)&&t.q.includes(k))return t}};
 {const t=acc('beißen','1. Vergangenheit','1. Person Mehrzahl');A(t&&!inW(t.rows[0].a,'wir beißten')&&inW(t.rows[0].a,'wir bissen'),'wir bissen statt beißten')}
 {const t=acc('sehen','1. Vergangenheit','1. Person Einzahl');A(t&&!inW(t.rows[0].a,'ich sahe')&&inW(t.rows[0].a,'ich sah'),'ich sah statt sahe')}
 {const t=acc('finden','Gegenwart','1. Person Einzahl');A(t&&!inW(t.rows[0].a,'ich find')&&inW(t.rows[0].a,'ich finde'),'ich finde')}
@@ -51,6 +60,7 @@ const acc=(v,z,k)=>{for(let g=0;g<3000;g++){const t=Object.assign({},T.dm2.t,T.d
 {const t=acc('laufen','1. Vergangenheit','3. Person Mehrzahl');A(t&&inW(t.rows[0].a,'sie liefen'),'sie liefen')}
 {const t=acc('lügen','2. Vergangenheit','3. Person Mehrzahl');A(t&&inW(t.rows[0].a,'sie haben gelogen'),'sie haben gelogen')}
 {const t=acc('brennen','Gegenwart','3. Person Einzahl');A(t&&inW(t.rows[0].a,'es brennt')&&!inW(t.rows[0].a,'es brannt'),'es brennt')}
+{const t=acc('brennen','1. Vergangenheit','3. Person Einzahl');A(t&&inW(t.rows[0].a,'er brannte')&&inW(t.rows[0].a,'sie brannte')&&inW(t.rows[0].a,'es brannte'),'brennen er/sie/es')}
 // 4) ss/ß-Wörter: Regel stimmt mit Laut überein
 const SS=[];for(let i=0;i<3000;i++){const t=Object.assign({},T.dss3.t,T.dss3.t.gen());SS.push(t.explain)}
 A(SS.every(e=>/kurz\\. Ein scharfes s nach einem kurzen Selbstlaut schreibst du ss|scharf, und (das .{1,2} davor ist lang|davor steht „(au|äu|ei|eu|ie)“)\\. Ein scharfes s nach einem langen|summt( das s)?\\. Dann schreibst du nur ein s/.test(e)),'Erklärungen ss/ß');
