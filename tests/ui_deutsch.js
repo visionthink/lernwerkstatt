@@ -41,5 +41,5 @@ await p.emulateMedia({media:'screen'});await p.evaluate(()=>{paperPrint='probe';
 // Merkzettel und Elternbereich
 await p.evaluate(()=>{view='merk';merkSet='deutsch';render()});t=await p.locator('#main').innerText();ok(/ss oder ß/.test(t)&&/Präteritum/.test(t),'Merkzettel Deutsch');await p.screenshot({path:'/tmp/ui_deutsch_merk.png',fullPage:true});
 await p.evaluate(()=>{pinOk=true;view='eltern';render()});ok(await p.locator('button[data-act="paper"][data-s="deutsch"]').count()===1&&await p.locator('button[data-act="merk"][data-s="deutsch"]').count()>=1,'Elternbereich: Übungsprobe und Merkzettel Deutsch');
-ok(/v48/.test(await p.locator('#main').innerText()),'App-Version v48');
+ok(/v49/.test(await p.locator('#main').innerText()),'App-Version v48');
 console.log('errors',errs);await b.close()})();
