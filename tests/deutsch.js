@@ -53,8 +53,8 @@ const acc=(v,z,k)=>{for(let g=0;g<3000;g++){const t=Object.assign({},T.dm2.t,T.d
 {const t=acc('brennen','Gegenwart','3. Person Einzahl');A(t&&inW(t.rows[0].a,'es brennt')&&!inW(t.rows[0].a,'es brannt'),'es brennt')}
 // 4) ss/ß-Wörter: Regel stimmt mit Laut überein
 const SS=[];for(let i=0;i<3000;i++){const t=Object.assign({},T.dss3.t,T.dss3.t.gen());SS.push(t.explain)}
-A(SS.every(e=>/kurz\\. Nach einem kurzen Selbstlaut schreibst du ss|lang\\. Nach einem langen|Davor steht „(au|äu|ei|eu|ie)“\\. Nach einem langen|summt( das s)?\\. Dann schreibst du nur ein s/.test(e)),'Erklärungen ss/ß');
-A(SS.every(e=>{const w=e.match(/heißt „([^“]+)“/)[1];return /ss/.test(w)?/kurz/.test(e):/ß/.test(w)?/lang|Davor steht/.test(e):/summt/.test(e)}),'Regel passt zum Wort');
+A(SS.every(e=>/kurz\\. Ein scharfes s nach einem kurzen Selbstlaut schreibst du ss|scharf, und (das .{1,2} davor ist lang|davor steht „(au|äu|ei|eu|ie)“)\\. Ein scharfes s nach einem langen|summt( das s)?\\. Dann schreibst du nur ein s/.test(e)),'Erklärungen ss/ß');
+A(SS.every(e=>{const w=e.match(/heißt „([^“]+)“/)[1];return /ss/.test(w)?/kurz/.test(e):/ß/.test(w)?/lang|davor steht/.test(e):/summt/.test(e)}),'Regel passt zum Wort');
 // 5) Generalprobe und Papier
 const spec=GP_SPEC.deutsch;A(spec.every(g=>g.every(id=>T[id]&&T[id].set==='deutsch')),'GP-IDs');gpStart('deutsch');A(gp.slots.length===spec.length,'GP Slots');
 gp.slots.forEach(sl=>{const t=sl.twin;sl.sel=t.type==='choice'?t.a:t.type==='words'||t.type==='order'?t.a.slice():t.type==='write'?t.rows.map(r=>r.show):null});gpSubmit();A(gp.end.pct===100,'GP alles richtig '+gp.end.pct);
